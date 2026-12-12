@@ -25,7 +25,9 @@ abstract class TestExecutor {
   }
 }
 
-void runAllTests(TestExecutor executor) {
+/// Set [supportsReopening] to false when closing a connection discards the
+/// database. Only migrations that need data across connections are skipped.
+void runAllTests(TestExecutor executor, {bool supportsReopening = true}) {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
   tearDown(() async {
@@ -33,7 +35,7 @@ void runAllTests(TestExecutor executor) {
   });
 
   crudTests(executor);
-  migrationTests(executor);
+  migrationTests(executor, supportsReopening: supportsReopening);
   customObjectTests(executor);
   transactionTests(executor);
 

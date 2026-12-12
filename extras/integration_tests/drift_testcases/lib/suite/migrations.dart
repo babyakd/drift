@@ -2,7 +2,7 @@ import 'package:test/test.dart';
 import '../data/sample_data.dart' as people;
 import '../tests.dart';
 
-void migrationTests(TestExecutor executor) {
+void migrationTests(TestExecutor executor, {bool supportsReopening = true}) {
   test('creates users table when opening version 1', () async {
     final database = Database(executor.createConnection(), schemaVersion: 1);
 
@@ -12,6 +12,9 @@ void migrationTests(TestExecutor executor) {
 
     await executor.clearDatabaseAndClose(database);
   });
+
+  final skipReopen =
+      supportsReopening ? null : 'Closing the connection discards the database';
 
   test('saves and restores database', () async {
     var database = Database(executor.createConnection(), schemaVersion: 1);
@@ -27,7 +30,7 @@ void migrationTests(TestExecutor executor) {
     expect(database.schemaVersionChangedTo, 2);
 
     await executor.clearDatabaseAndClose(database);
-  });
+  }, skip: skipReopen);
 
   test('can use destructive migration', () async {
     final old = Database(executor.createConnection(), schemaVersion: 1);
@@ -42,7 +45,7 @@ void migrationTests(TestExecutor executor) {
     expect(count, 0);
 
     await executor.clearDatabaseAndClose(database);
-  });
+  }, skip: skipReopen);
 
   test('runs the migrator when downgrading', () async {
     var database = Database(executor.createConnection(), schemaVersion: 2);
@@ -56,7 +59,7 @@ void migrationTests(TestExecutor executor) {
     expect(database.schemaVersionChangedTo, 1);
 
     await executor.clearDatabaseAndClose(database);
-  });
+  }, skip: skipReopen);
 
   test('does not apply schema version when migration throws', () async {
     var database = Database(executor.createConnection(), schemaVersion: 1);
@@ -90,5 +93,5 @@ void migrationTests(TestExecutor executor) {
     expect(result.data.values.single, 1);
 
     await executor.clearDatabaseAndClose(database);
-  });
+  }, skip: skipReopen);
 }

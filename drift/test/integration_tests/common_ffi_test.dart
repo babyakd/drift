@@ -36,8 +36,21 @@ class DriftNativeExcecutor extends TestExecutor {
   }
 }
 
+class _InMemoryExecutor extends DriftNativeExcecutor {
+  @override
+  DatabaseConnection createConnection() {
+    return DatabaseConnection(NativeDatabase.memory());
+  }
+
+  @override
+  Future<void> deleteData() async {}
+}
+
 void main() {
-  runAllTests(DriftNativeExcecutor());
+  group('file-backed', () => runAllTests(DriftNativeExcecutor()));
+  group('in-memory', () {
+    runAllTests(_InMemoryExecutor(), supportsReopening: false);
+  });
 
   test('can save and restore a database', () async {
     final mainFile = File(
