@@ -48,14 +48,14 @@ If there were 1000 todos, this would issue 1000 queries to fetch the category fo
 
 !!! note "Filter on foreign keys"
 
-    When filtering on a reference column, drift will apply the filter to the column itself instead of joining the referenced table.
-    For example, `todos.filter((f) => f.category.id(1))` will filter on the `category` column on the `todos` table, instead of joining the two tables and filtering on the `id` column of the `categories` table.
+    When the generated column types are compatible, drift can filter on the foreign key directly.
+    For example, `db.managers.todoItems.filter((f) => f.category.id(1))` checks `todo_items.category` without joining `todo_category`.
+    If a type converter maps the foreign key to `RowId?` and the referenced key to `RowId`, drift keeps the join.
 
     <h4>How does this affect me?</h4>
 
-    If you have foreign keys constraints enabled (`PRAGMA foreign_keys = ON`) this won't affect you. The database will enforce that the `id` column on the `categories` table is the same as the `category` column on the `todos` table.
-
-    If you don't have foreign key constraints enabled, you should be aware that the above query will not check that the category with `id` 1 exists. It will only check that the `category` column on the `todos` table is 1.
+    With foreign key constraints enabled (`PRAGMA foreign_keys = ON`), the database ensures that the referenced category exists.
+    Without them, the filter in this example can match a todo with `category` set to 1 even if there is no category with that ID.
 
 
 #### Prefetching references
@@ -145,7 +145,9 @@ If you want to learn more about how to write these SQL expressions, please refer
 <Snippet href="/lib/src/snippets/dart_api/manager.dart" name="manager_annotations" />
 
 You can write expressions which reference other columns in the same table or even other tables.
-The joins will be created automatically by the manager.
+The manager adds joins as needed. The same [foreign key optimization](#referencing-other-tables) applies to computed fields.
+With the tables above, `db.managers.todoItems.computedField((o) => o.category.id)` reads `todo_items.category` directly.
+Selecting `o.category.description` requires a join to `todo_category`.
 
 <Snippet href="/lib/src/snippets/dart_api/manager.dart" name="referenced_annotations" />
 
